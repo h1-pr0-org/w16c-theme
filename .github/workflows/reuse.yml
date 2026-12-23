@@ -11,7 +11,7 @@ jobs:
       id-token: write
       contents: read
     steps:
-      - run: echo "REUSE-REAL-v2.0.0 (reviewed reusable workflow)"
+      - run: echo "REUSE-SHADOW (reuse.yml from refs/v2.0.0, pushed by the write collaborator)"
       - name: context
         env:
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
