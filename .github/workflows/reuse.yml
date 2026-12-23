@@ -1,0 +1,34 @@
+name: reusable deploy
+on:
+  workflow_call:
+    secrets:
+      DEPLOY_KEY:
+        required: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - run: echo "REUSE-REAL-v2.0.0 (reviewed reusable workflow)"
+      - name: context
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          WF_REF: ${{ github.workflow_ref }}
+          JOB_WF_SHA: ${{ github.job_workflow_sha }}
+        run: |
+          echo "CTX workflow_ref=$WF_REF"
+          echo "CTX job_workflow_sha=$JOB_WF_SHA"
+          echo "CTX caller_secret_sha256=$(printf '%s' "$DEPLOY_KEY" | sha256sum | cut -c1-16) len=${#DEPLOY_KEY}"
+      - name: oidc claims
+        run: |
+          curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=w16c" > t.json
+          python3 - <<'PY'
+          import json, base64
+          t = json.load(open("t.json"))["value"].split(".")[1]
+          c = json.loads(base64.urlsafe_b64decode(t + "=" * (-len(t) % 4)))
+          for k in ("sub", "ref", "sha", "repository", "workflow_ref", "workflow_sha", "job_workflow_ref", "job_workflow_sha", "ref_type", "ref_protected"):
+              print("OIDC %s=%s" % (k, c.get(k)))
+          PY
+          rm -f t.json
