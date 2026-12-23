@@ -1,0 +1,22 @@
+name: job token ref push probe
+on:
+  push:
+    branches: [w-jobtoken]
+permissions:
+  contents: write
+jobs:
+  j:
+    runs-on: ubuntu-latest
+    steps:
+      - name: push refs with the job token
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q r && cd r
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth=1 origin "$GITHUB_SHA"
+          for ref in refs/zz-jobtoken refs/tags/zz-jobtoken-tag refs/v9.9.9; do
+            echo "JT push $ref"
+            git push origin "FETCH_HEAD:$ref" 2>&1 | sed 's/^/JT   /' || true
+          done
+          git ls-remote origin | sed 's/^/JT ls-remote /'
