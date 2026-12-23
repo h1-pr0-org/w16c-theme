@@ -1,0 +1,7 @@
+name: w16c action
+description: canary action
+runs:
+  using: composite
+  steps:
+    - run: echo "ACTION-REAL-v1.0.0"
+      shell: bash
